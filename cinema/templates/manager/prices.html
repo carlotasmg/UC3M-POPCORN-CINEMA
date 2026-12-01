@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Ticket Prices by Day · Popcorn Cinema{% endblock %}
+
+{% block content %}
+    <h1 class="page-title">Ticket prices.</h1>
+
+    {% include 'manager/_nav.html' %}
+
+    <div class="form-card form-card-wide">
+        <p class="ticket-meta" style="margin-bottom: 20px;">
+            Configure the multiplier and reference standard price per weekday. New showtimes automatically apply the multiplier for their scheduled day.
+        </p>
+
+        <form method="post" action="{{ url_for('manager.prices') }}" class="form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="combo-list">
+                {% for row in prices %}
+                <div class="combo">
+                    <div>
+                        <div class="combo-name">{{ row.day_name }}</div>
+                        <div class="combo-desc">Day index: {{ row.day_of_week }}</div>
+                    </div>
+                    <div class="search-form">
+                        <label style="font-size: 12px;">Multiplier
+                            <input type="number" name="mult_{{ row.id }}" step="0.05" min="0.10" max="5.00" value="{{ '%.2f'|format(row.multiplier) }}" style="width: 90px;" required>
+                        </label>
+                        <label style="font-size: 12px;">Ref price (€)
+                            <input type="number" name="price_{{ row.id }}" step="0.50" min="1.00" value="{{ '%.2f'|format(row.price) }}" style="width: 90px;" required>
+                        </label>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="btn-primary">Save weekday pricing →</button>
+        </form>
+    </div>
+{% endblock %}

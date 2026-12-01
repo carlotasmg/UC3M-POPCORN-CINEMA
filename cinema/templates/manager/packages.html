@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Packages · Popcorn Cinema{% endblock %}
+
+{% block content %}
+    <h1 class="page-title">Packages.</h1>
+
+    {% include 'manager/_nav.html' %}
+
+    <div class="manager-toolbar">
+        <p class="ticket-meta">Packages can combine cinema tickets and normalized food/drink items. Retired packages are preserved for existing bookings.</p>
+        <a href="{{ url_for('manager.new_package') }}" class="btn-primary">+ Add package</a>
+    </div>
+
+    <div class="combo-list">
+        {% for pkg in packages %}
+        <div class="combo {{ 'combo-retired' if not pkg.is_active }}">
+            <div>
+                <div class="combo-name">
+                    {{ pkg.name }}
+                    <span class="badge">{{ pkg.num_tickets }} ticket(s)</span>
+                    {% if pkg.is_active %}
+                    <span class="badge badge-active">ACTIVE</span>
+                    {% else %}
+                    <span class="badge badge-retired">RETIRED</span>
+                    {% endif %}
+                </div>
+                <div class="combo-desc">
+                    {{ pkg.description }} · <strong>{{ "%.2f"|format(pkg.price) }} €</strong>
+                </div>
+                {% if pkg.items %}
+                <div class="combo-desc">
+                    Includes: {% for pi in pkg.items %}{{ pi.quantity }}× {{ pi.food_item.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <form action="{{ url_for('manager.toggle_package', pkg_id=pkg.id) }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="time-pill">
+                    {{ 'Retire' if pkg.is_active else 'Reactivate' }}
+                </button>
+            </form>
+        </div>
+        {% else %}
+        <p>No packages created yet.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

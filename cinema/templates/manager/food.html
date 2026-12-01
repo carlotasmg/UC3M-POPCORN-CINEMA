@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Food &amp; Drinks · Popcorn Cinema{% endblock %}
+
+{% block content %}
+    <h1 class="page-title">Food &amp; Drinks.</h1>
+
+    {% include 'manager/_nav.html' %}
+
+    <div class="manager-toolbar">
+        <p class="ticket-meta">Retired items stay in the database so historical bookings and packages remain intact.</p>
+        <a href="{{ url_for('manager.new_food') }}" class="btn-primary">+ Add food / drink</a>
+    </div>
+
+    <div class="combo-list">
+        {% for item in items %}
+        <div class="combo {{ 'combo-retired' if not item.is_active }}">
+            <div>
+                <div class="combo-name">
+                    {{ item.name }}
+                    <span class="badge">{{ item.category|upper }}</span>
+                    {% if item.is_active %}
+                    <span class="badge badge-active">ACTIVE</span>
+                    {% else %}
+                    <span class="badge badge-retired">RETIRED</span>
+                    {% endif %}
+                </div>
+                <div class="combo-desc">{{ item.description }} · {{ "%.2f"|format(item.price) }} €</div>
+            </div>
+
+            <form action="{{ url_for('manager.toggle_food', item_id=item.id) }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="time-pill">
+                    {{ 'Retire' if item.is_active else 'Reactivate' }}
+                </button>
+            </form>
+        </div>
+        {% else %}
+        <p>No food or drink items yet.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

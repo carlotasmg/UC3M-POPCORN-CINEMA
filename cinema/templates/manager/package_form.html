@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Package · Popcorn Cinema{% endblock %}
+
+{% block content %}
+    <a href="{{ url_for('manager.packages') }}" class="back-link">← back to packages</a>
+
+    <div class="form-card form-card-wide">
+        <h1 class="page-title">New package.</h1>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="notification">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="post" class="form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label>Package name
+                <input type="text" name="name" placeholder="e.g. Family 4-Ticket Bundle" required>
+            </label>
+
+            <div class="form-row">
+                <label>Included tickets
+                    <input type="number" name="num_tickets" min="0" max="20" value="2" required>
+                </label>
+
+                <label>Package price (€)
+                    <input type="number" name="price" step="0.50" min="1" placeholder="24.00" required>
+                </label>
+            </div>
+
+            <label>Description
+                <textarea name="description" rows="2" placeholder="Describe this deal..."></textarea>
+            </label>
+
+            <div>
+                <p class="ticket-meta" style="margin-bottom: 10px;">Included food &amp; drinks (normalized quantities):</p>
+                <div class="combo-list">
+                    {% for fi in food_items %}
+                    <div class="combo" style="border: 1.5px solid var(--line);">
+                        <div>
+                            <div class="combo-name">{{ fi.name }} <span class="badge">{{ fi.category|upper }}</span></div>
+                            <div class="combo-desc">Regular unit price: {{ "%.2f"|format(fi.price) }} €</div>
+                        </div>
+                        <label class="combo-qty" style="flex-direction: row;">
+                            Qty
+                            <input type="number" name="qty_{{ fi.id }}" value="0" min="0" max="10">
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <button type="submit" class="btn-primary">Create package →</button>
+        </form>
+    </div>
+{% endblock %}

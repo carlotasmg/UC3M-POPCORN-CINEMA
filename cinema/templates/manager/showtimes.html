@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Showtimes · Popcorn Cinema{% endblock %}
+
+{% block content %}
+    <h1 class="page-title">Manage showtimes.</h1>
+
+    {% include 'manager/_nav.html' %}
+
+    <div class="manager-toolbar">
+        <div class="day-picker" style="margin-bottom:0;">
+            <a href="{{ url_for('manager.showtimes', filter='upcoming', q=q) }}" class="day-pill {{ 'active' if filter_mode == 'upcoming' }}">Upcoming</a>
+            <a href="{{ url_for('manager.showtimes', filter='past', q=q) }}" class="day-pill {{ 'active' if filter_mode == 'past' }}">Past</a>
+            <a href="{{ url_for('manager.showtimes', filter='all', q=q) }}" class="day-pill {{ 'active' if filter_mode == 'all' }}">All</a>
+        </div>
+
+        <form action="{{ url_for('manager.showtimes') }}" method="get" class="search-form">
+            <input type="hidden" name="filter" value="{{ filter_mode }}">
+            <input type="text" name="q" value="{{ q }}" placeholder="Filter by movie title...">
+            <button type="submit" class="btn">Filter</button>
+        </form>
+
+        <a href="{{ url_for('manager.new_showtime') }}" class="btn-primary">+ Add showtime</a>
+    </div>
+
+    <p class="ticket-meta" style="margin-bottom: 16px;">
+        Showing {{ showtimes|length }} of {{ total }} showtime(s) · Overlap detection includes a {{ buffer_minutes }}-minute buffer for ads &amp; cleaning.
+    </p>
+
+    <div class="combo-list">
+        {% for st in showtimes %}
+        {% set booked = booked_counts.get(st.id, 0) %}
+        <div class="combo">
+            <div>
+                <div class="combo-name">
+                    {{ st.movie.title }}
+                    <span class="badge">{{ st.screen.name }}</span>
+                    {% if st.show_time <= now %}
+                    <span class="badge badge-retired">PAST</span>
+                    {% endif %}
+                </div>
+                <div class="combo-desc">
+                    {{ st.show_time.strftime('%a %d %b %Y · %H:%M') }} · Duration: {{ st.movie.duration }} min (+{{ buffer_minutes }} min buffer) · {{ "%.2f"|format(st.price) }} € · <strong>Booked: {{ booked }} / {{ st.screen.capacity }} seats</strong>
+                </div>
+            </div>
+            <div class="search-form">
+                <a href="{{ url_for('main.seats', showtime_id=st.id) }}" class="time-pill">View seats</a>
+                {% if booked == 0 %}
+                <form action="{{ url_for('manager.delete_showtime', showtime_id=st.id) }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="time-pill">Delete</button>
+                </form>
+                {% else %}
+                <span class="badge">Locked (has bookings)</span>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <p>No showtimes found for this filter.</p>
+        {% endfor %}
+    </div>
+
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        {% if page > 1 %}
+        <a href="{{ url_for('manager.showtimes', filter=filter_mode, q=q, page=page-1) }}" class="time-pill">← Previous</a>
+        {% endif %}
+        <span>Page {{ page }} of {{ total_pages }}</span>
+        {% if page < total_pages %}
+        <a href="{{ url_for('manager.showtimes', filter=filter_mode, q=q, page=page+1) }}" class="time-pill">Next →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+{% endblock %}

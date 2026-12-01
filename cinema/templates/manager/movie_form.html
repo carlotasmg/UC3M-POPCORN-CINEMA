@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ 'Edit' if movie else 'Add' }} Movie · Popcorn Cinema{% endblock %}
+
+{% block content %}
+    <a href="{{ url_for('manager.movies') }}" class="back-link">← back to movies</a>
+
+    <div class="form-card form-card-wide">
+        <h1 class="page-title">{{ 'Edit movie.' if movie else 'Add movie.' }}</h1>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="notification">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="post" enctype="multipart/form-data" class="form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label>Title
+                <input type="text" name="title" value="{{ movie.title if movie else '' }}" required>
+            </label>
+
+            <div class="form-row">
+                <label>Genre
+                    <input type="text" name="genre" value="{{ movie.genre if movie else '' }}" placeholder="e.g. Sci-Fi / Drama" required>
+                </label>
+                <label>Duration (minutes)
+                    <input type="number" name="duration" min="1" max="500" value="{{ movie.duration if movie else '' }}" required>
+                </label>
+                <label>Age rating
+                    <input type="text" name="age_rating" value="{{ movie.age_rating if movie else '' }}" placeholder="All, +12, +16, +18" required>
+                </label>
+            </div>
+
+            <label>Synopsis
+                <textarea name="synopsis" rows="4" required>{{ movie.synopsis if movie else '' }}</textarea>
+            </label>
+
+            <label>Poster image (stored in database, max 2 MB)
+                <input type="file" name="poster" accept="image/*" {% if not movie %}required{% endif %}>
+            </label>
+
+            {% if movie and movie.poster_data %}
+            <div class="poster-preview">
+                <span class="ticket-meta">Current DB poster:</span>
+                <img src="{{ url_for('main.movie_poster', movie_id=movie.id) }}" alt="Current poster" style="max-height: 180px; border-radius: 4px; margin-top: 6px;">
+            </div>
+            {% endif %}
+
+            <button type="submit" class="btn-primary">{{ 'Save changes →' if movie else 'Create movie →' }}</button>
+        </form>
+    </div>
+{% endblock %}

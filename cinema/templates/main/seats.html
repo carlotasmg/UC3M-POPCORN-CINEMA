@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+
+{% block title %}Choose seats · {{ movie.title }}{% endblock %}
+
+{% block content %}
+    <a href="{{ url_for('main.movie_detail', movie_id=movie.id) }}" class="back-link">← change showtime</a>
+    <h1 class="page-title">{% if is_manager %}Seat availability.{% else %}Choose your seats.{% endif %}</h1>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="notification">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    {% if is_manager %}
+        <div class="notification">Logged in as <strong>Manager</strong> — browsing seat map only. Managers cannot book tickets.</div>
+    {% elif is_past %}
+        <div class="notification">This showtime has already started or ended and cannot be booked.</div>
+    {% endif %}
+
+    <form id="seat-form" action="{{ url_for('main.bookings') }}" method="post" data-price="{{ showtime.price }}">
+        {% if csrf_token is defined %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% endif %}
+        <input type="hidden" name="showtime_id" value="{{ showtime.id }}">
+
+        <div class="booking-layout">
+            <div class="seat-area">
+                <div class="seat-scroll">
+                    <div class="seat-map">
+                        <div class="screen" aria-hidden="true"></div>
+                        <p class="screen-label">screen</p>
+
+                        {% for row in rows %}
+                        <div class="seat-row">
+                            <span class="row-letter">{{ row }}</span>
+                            {% for n in range(1, seats_per_row + 1) %}
+                                {% set seat_id = row ~ n %}
+                                <input type="checkbox" name="seats" value="{{ seat_id }}" id="seat-{{ seat_id }}" class="seat-input"
+                                       {% if seat_id in occupied or is_manager or is_past %}disabled{% endif %}>
+                                <label for="seat-{{ seat_id }}" class="seat" title="{{ seat_id }}">
+                                    <span class="sr-only">Row {{ row }} seat {{ n }}{% if seat_id in occupied %} (taken){% endif %}</span>
+                                </label>
+                                {% if n == seats_per_row // 2 %}<span class="aisle"></span>{% endif %}
+                            {% endfor %}
+                            <span class="row-letter">{{ row }}</span>
+                        </div>
+                        {% endfor %}
+
+                        <div class="legend">
+                            <span><span class="seat"></span>free</span>
+                            <span><span class="seat mine"></span>your choice</span>
+                            <span><span class="seat taken"></span>taken</span>
+                        </div>
+                    </div>
+                </div>
+
+                {% if not is_manager and not is_past %}
+                <h2 class="section-title">Packages <span class="optional">(tickets + food deals)</span></h2>
+                <div class="combo-list">
+                    {% for pkg in packages %}
+                    <div class="combo">
+                        <div>
+                            <div class="combo-name">
+                                {{ pkg.name }}
+                                {% if pkg.num_tickets > 0 %}
+                                <span class="badge">{{ pkg.num_tickets }} ticket{{ 's' if pkg.num_tickets > 1 }} incl.</span>
+                                {% endif %}
+                            </div>
+                            <div class="combo-desc">
+                                {{ pkg.description }}
+                                {% if pkg.items %}
+                                — Includes:
+                                {% for pi in pkg.items %}{{ pi.quantity }}× {{ pi.food_item.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <label class="combo-qty">
+                            +{{ "%.2f"|format(pkg.price) }} €
+                            <input type="number" class="package-input" name="package_{{ pkg.id }}" value="0" min="0" max="10"
+                                   data-price="{{ pkg.price }}" data-tickets="{{ pkg.num_tickets }}"
+                                   aria-label="Quantity of {{ pkg.name }}">
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <h2 class="section-title">Food &amp; Snacks <span class="optional">(optional)</span></h2>
+                <div class="combo-list">
+                    {% for item in foods %}
+                    <div class="combo">
+                        <div>
+                            <div class="combo-name">{{ item.name }}</div>
+                            <div class="combo-desc">{{ item.description }}</div>
+                        </div>
+                        <label class="combo-qty">
+                            +{{ "%.2f"|format(item.price) }} €
+                            <input type="number" class="food-input" name="food_{{ item.id }}" value="0" min="0" max="10"
+                                   data-price="{{ item.price }}" aria-label="Quantity of {{ item.name }}">
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <h2 class="section-title">Drinks <span class="optional">(optional)</span></h2>
+                <div class="combo-list">
+                    {% for item in drinks %}
+                    <div class="combo">
+                        <div>
+                            <div class="combo-name">{{ item.name }}</div>
+                            <div class="combo-desc">{{ item.description }}</div>
+                        </div>
+                        <label class="combo-qty">
+                            +{{ "%.2f"|format(item.price) }} €
+                            <input type="number" class="food-input" name="food_{{ item.id }}" value="0" min="0" max="10"
+                                   data-price="{{ item.price }}" aria-label="Quantity of {{ item.name }}">
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <aside class="summary" aria-label="Your ticket">
+                <div class="summary-top">
+                    <p class="summary-label">your ticket</p>
+                    <h2 class="summary-title">{{ movie.title }}</h2>
+                    <dl class="summary-data">
+                        <div><dt>day</dt><dd>{{ day_label }}{% if day_pricing %} ({{ day_pricing }}){% endif %}</dd></div>
+                        <div><dt>time</dt><dd>{{ showtime.show_time.strftime('%H:%M') }}</dd></div>
+                        <div><dt>screen</dt><dd>{{ showtime.screen.name }}{% if 'VIP' in showtime.screen.name %} · Recliner seats{% endif %}</dd></div>
+                        <div><dt>price</dt><dd>{{ "%.2f"|format(showtime.price) }} €</dd></div>
+                    </dl>
+                </div>
+                <div class="summary-bottom">
+                    <div>
+                        <p class="summary-label">seats (<span id="seat-count">0</span>)</p>
+                        <p id="seat-list" class="seat-list">—</p>
+                    </div>
+                    <div id="package-note" class="summary-note" style="display:none;"></div>
+                    <div class="total">
+                        <span>total</span>
+                        <strong id="total">0.00 €</strong>
+                    </div>
+                    {% if not is_manager and not is_past %}
+                    <button type="submit" id="submit-btn" class="btn-primary">Continue →</button>
+                    {% endif %}
+                </div>
+            </aside>
+        </div>
+    </form>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script>
+    $(document).ready(function() {
+        let seatPrice = parseFloat($("#seat-form").attr("data-price"));
+
+        let updateSummary = function() {
+            let chosen = [];
+            $("input[name='seats']:checked").each(function(i, e) {
+                chosen.push($(e).val());
+            });
+
+            let packageTickets = 0;
+            let total = 0;
+
+            $(".package-input").each(function(i, e) {
+                let qty = parseInt($(e).val(), 10) || 0;
+                if (qty > 0) {
+                    let pkgPrice = parseFloat($(e).attr("data-price"));
+                    let pkgTickets = parseInt($(e).attr("data-tickets"), 10) || 0;
+                    total += qty * pkgPrice;
+                    packageTickets += qty * pkgTickets;
+                }
+            });
+
+            $(".food-input").each(function(i, e) {
+                let qty = parseInt($(e).val(), 10) || 0;
+                if (qty > 0) {
+                    let foodPrice = parseFloat($(e).attr("data-price"));
+                    total += qty * foodPrice;
+                }
+            });
+
+            let extraSeats = Math.max(0, chosen.length - packageTickets);
+            total += extraSeats * seatPrice;
+
+            $("#seat-count").text(chosen.length);
+            $("#seat-list").text(chosen.length > 0 ? chosen.join(" · ") : "—");
+            $("#total").text(total.toFixed(2) + " €");
+
+            let $note = $("#package-note");
+            let needsMoreSeats = packageTickets > 0 && chosen.length < packageTickets;
+            if (needsMoreSeats) {
+                $note.text("Select at least " + packageTickets + " seat(s) for your package tickets.").show();
+            } else if (packageTickets > 0) {
+                $note.text(packageTickets + " seat(s) covered by packages · " + extraSeats + " extra ticket(s)").show();
+            } else {
+                $note.hide();
+            }
+
+            $("#submit-btn").prop("disabled", chosen.length === 0 || needsMoreSeats);
+        };
+
+        $("input[name='seats'], .package-input, .food-input").on("change input", updateSummary);
+        updateSummary();
+    });
+</script>
+{% endblock %}

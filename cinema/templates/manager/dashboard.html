@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}Manager Dashboard · Popcorn Cinema{% endblock %}
+
+{% block content %}
+    <section class="hero">
+        <h1>Manager<br>console.</h1>
+        <p>Manage movies &amp; database posters, schedule conflict-free showtimes, and configure food, drinks &amp; ticket packages.</p>
+    </section>
+
+    {% include 'manager/_nav.html' %}
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-label">total movies</span>
+            <strong class="stat-value">{{ stats.movies }}</strong>
+            <a href="{{ url_for('manager.movies') }}" class="stat-link">Manage movies →</a>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">upcoming showtimes</span>
+            <strong class="stat-value">{{ stats.upcoming_showtimes }}</strong>
+            <a href="{{ url_for('manager.showtimes') }}" class="stat-link">Manage showtimes →</a>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">active food &amp; drinks</span>
+            <strong class="stat-value">{{ stats.active_food }}</strong>
+            <a href="{{ url_for('manager.food') }}" class="stat-link">Manage menu →</a>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">active packages</span>
+            <strong class="stat-value">{{ stats.active_packages }}</strong>
+            <a href="{{ url_for('manager.packages') }}" class="stat-link">Manage packages →</a>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">customer bookings</span>
+            <strong class="stat-value">{{ stats.bookings }}</strong>
+            <a href="{{ url_for('manager.all_bookings') }}" class="stat-link">View bookings →</a>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">weekday rates</span>
+            <strong class="stat-value">7</strong>
+            <a href="{{ url_for('manager.prices') }}" class="stat-link">Configure prices →</a>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Food &amp; Drinks Menu · Popcorn Cinema{% endblock %}
+
+{% block content %}
+    <section class="hero">
+        <h1>Food &amp;<br>Drinks.</h1>
+        <p>Freshly popped in our kitchen, poured ice-cold at the bar. Packages can include cinema tickets plus snacks.</p>
+    </section>
+
+    <div class="menu-sections">
+        <section class="menu-section">
+            <h2 class="section-title">Packages &amp; Combos <span class="optional">(tickets + food deals)</span></h2>
+            <div class="menu-grid">
+                {% for pkg in packages %}
+                <article class="menu-card menu-card-combo">
+                    <div class="menu-card-top">
+                        <span class="badge">{% if pkg.num_tickets > 0 %}{{ pkg.num_tickets }} TICKET{{ 'S' if pkg.num_tickets > 1 }} + FOOD{% else %}SNACK COMBO{% endif %}</span>
+                        <span class="menu-price">{{ "%.2f"|format(pkg.price) }} €</span>
+                    </div>
+                    <h3 class="menu-name">{{ pkg.name }}</h3>
+                    <p class="menu-desc">{{ pkg.description }}</p>
+                    {% if pkg.items %}
+                    <ul class="pkg-items-list">
+                        {% for pi in pkg.items %}
+                        <li>{{ pi.quantity }}× {{ pi.food_item.name }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </article>
+                {% else %}
+                <p>No active packages available.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="menu-section">
+            <h2 class="section-title">Food &amp; Snacks</h2>
+            <div class="menu-grid">
+                {% for item in foods %}
+                <article class="menu-card menu-card-food">
+                    <div class="menu-card-top">
+                        <span class="badge">FOOD</span>
+                        <span class="menu-price">{{ "%.2f"|format(item.price) }} €</span>
+                    </div>
+                    <h3 class="menu-name">{{ item.name }}</h3>
+                    <p class="menu-desc">{{ item.description }}</p>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="menu-section">
+            <h2 class="section-title">Drinks</h2>
+            <div class="menu-grid">
+                {% for item in drinks %}
+                <article class="menu-card menu-card-drink">
+                    <div class="menu-card-top">
+                        <span class="badge">DRINK</span>
+                        <span class="menu-price">{{ "%.2f"|format(item.price) }} €</span>
+                    </div>
+                    <h3 class="menu-name">{{ item.name }}</h3>
+                    <p class="menu-desc">{{ item.description }}</p>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <div class="menu-cta">
+        <a href="{{ url_for('main.index') }}" class="btn-primary">Pick a movie &amp; order →</a>
+    </div>
+{% endblock %}

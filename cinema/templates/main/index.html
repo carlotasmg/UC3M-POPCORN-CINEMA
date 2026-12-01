@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <section class="hero">
+        <h1>Grab your<br>ticket.</h1>
+        <p>Every movie is a ticket. Pick a day, pick a time, tear off the stub and head to the screen.</p>
+    </section>
+
+    {% if days %}
+    <div class="day-picker" role="navigation" aria-label="Select day">
+        <span class="day-picker-label">select day:</span>
+        {% for d in days %}
+        <a href="{{ url_for('main.index', day=d.iso) }}"
+           class="day-pill {{ 'active' if d.iso == selected_day }}">
+            <span class="day-pill-main">{{ d.label }}</span>
+            <span class="day-pill-sub">{{ d.sub }}{% if d.pricing %} · {{ d.pricing }}{% endif %}</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% if selected_day_pricing %}
+    <p class="ticket-meta" style="margin-bottom: 10px;"><span class="badge">{{ selected_day_pricing }}</span> Applied to all tickets on {{ selected_day_label }}.</p>
+    {% endif %}
+    {% endif %}
+
+    <p class="ticket-meta" style="margin-bottom: 20px;"><span class="vip-tag">★ VIP</span> Highlighted VIP sessions include luxury recliner seats &amp; extra legroom.</p>
+
+    <div class="ticket-list">
+        {% for movie in movies %}
+        <article class="ticket">
+            <div class="ticket-stub">
+                {% if movie.poster_data %}
+                <img src="{{ url_for('main.movie_poster', movie_id=movie.id) }}" alt="Poster of {{ movie.title }}">
+                {% endif %}
+                <span class="stub-number">Nº 00{{ loop.index }}</span>
+                <span class="stub-age">{{ movie.age_rating }}</span>
+            </div>
+
+            <div class="ticket-body">
+                <h2 class="ticket-title">
+                    <a href="{{ url_for('main.movie_detail', movie_id=movie.id) }}">{{ movie.title }}</a>
+                </h2>
+                <p class="ticket-meta">{{ movie.genre }} — {{ movie.duration }} min</p>
+                <p class="ticket-synopsis">{{ movie.synopsis }}</p>
+
+                <div class="times">
+                    <span class="times-label">{{ selected_day_label|lower }}</span>
+                    {% for st in showtimes_by_movie.get(movie.id, []) %}
+                    {% set is_vip = 'VIP' in st.screen.name %}
+                    <a href="{{ url_for('main.seats', showtime_id=st.id) }}"
+                       class="time-pill {{ 'time-pill-vip' if is_vip }}"
+                       {% if is_vip %}title="VIP Screen · Luxury recliner seats & extra legroom"{% endif %}>
+                        {% if is_vip %}<span class="vip-tag">★ VIP</span> {% endif %}{{ st.show_time.strftime('%H:%M') }} · {{ "%.2f"|format(st.price) }}€
+                    </a>
+                    {% else %}
+                    <span class="times-label">no upcoming showtimes for this day</span>
+                    {% endfor %}
+                    <a href="{{ url_for('main.movie_detail', movie_id=movie.id) }}" class="see-all-days">all upcoming days →</a>
+                </div>
+            </div>
+        </article>
+        {% else %}
+        <div class="notification">No upcoming movies currently scheduled.</div>
+        {% endfor %}
+    </div>
+{% endblock %}

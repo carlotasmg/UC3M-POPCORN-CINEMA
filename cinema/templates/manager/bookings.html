@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}All Bookings · Popcorn Cinema{% endblock %}
+
+{% block content %}
+    <h1 class="page-title">All bookings.</h1>
+
+    {% include 'manager/_nav.html' %}
+
+    <div class="manager-toolbar">
+        <form action="{{ url_for('manager.all_bookings') }}" method="get" class="search-form">
+            <input type="text" name="q" value="{{ q }}" placeholder="Search customer, email, movie or BK-ID...">
+            <button type="submit" class="btn">Search</button>
+            {% if q %}
+            <a href="{{ url_for('manager.all_bookings') }}" class="back-link">clear</a>
+            {% endif %}
+        </form>
+        <p class="ticket-meta">Total matching reservations: {{ total }} (page {{ page }}/{{ total_pages }}).</p>
+    </div>
+
+    <div class="ticket-list">
+        {% for b in bookings %}
+        <article class="ticket {{ 'ticket-past' if not b.is_future }}">
+            <div class="ticket-stub ticket-stub-text">
+                <span>{{ b.id }}</span>
+                <span class="stub-big">{{ b.seats }}×</span>
+            </div>
+            <div class="ticket-body">
+                <h3 class="ticket-title">{{ b.movie }}</h3>
+                <p class="ticket-meta">Customer: {{ b.customer }}</p>
+                <p class="ticket-meta">{{ b.showtime }} · Seats: {{ b.seat_list }}</p>
+                <p>Items: {{ b.food }}</p>
+                <p class="ticket-total">Total: {{ "%.2f"|format(b.total_price) }} €</p>
+            </div>
+        </article>
+        {% else %}
+        <p>No customer bookings yet.</p>
+        {% endfor %}
+    </div>
+
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        {% if page > 1 %}
+        <a href="{{ url_for('manager.all_bookings', q=q, page=page-1) }}" class="time-pill">← Previous</a>
+        {% endif %}
+        <span>Page {{ page }} of {{ total_pages }}</span>
+        {% if page < total_pages %}
+        <a href="{{ url_for('manager.all_bookings', q=q, page=page+1) }}" class="time-pill">Next →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+{% endblock %}

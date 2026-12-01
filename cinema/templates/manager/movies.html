@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Movies · Popcorn Cinema{% endblock %}
+
+{% block content %}
+    <h1 class="page-title">Manage movies.</h1>
+
+    {% include 'manager/_nav.html' %}
+
+    <div class="manager-toolbar">
+        <form action="{{ url_for('manager.movies') }}" method="get" class="search-form">
+            <input type="text" name="q" value="{{ q }}" placeholder="Search movie title...">
+            <button type="submit" class="btn">Search</button>
+            {% if q %}
+            <a href="{{ url_for('manager.movies') }}" class="back-link">clear</a>
+            {% endif %}
+        </form>
+        <a href="{{ url_for('manager.new_movie') }}" class="btn-primary">+ Add movie</a>
+    </div>
+
+    <p class="ticket-meta" style="margin-bottom: 16px;">Showing {{ movies|length }} of {{ total }} movie(s) (page {{ page }}/{{ total_pages }}).</p>
+
+    <div class="ticket-list">
+        {% for movie in movies %}
+        <article class="ticket">
+            <div class="ticket-stub">
+                {% if movie.poster_data %}
+                <img src="{{ url_for('main.movie_poster', movie_id=movie.id) }}" alt="Poster of {{ movie.title }}">
+                {% endif %}
+                <span class="stub-number">ID {{ movie.id }}</span>
+                <span class="stub-age">{{ movie.age_rating }}</span>
+            </div>
+            <div class="ticket-body">
+                <h2 class="ticket-title">{{ movie.title }}</h2>
+                <p class="ticket-meta">{{ movie.genre }} — {{ movie.duration }} min · {% if movie.poster_data %}Poster in DB{% else %}No poster{% endif %}</p>
+                <p class="ticket-synopsis">{{ movie.synopsis }}</p>
+                <div class="times">
+                    <a href="{{ url_for('manager.edit_movie', movie_id=movie.id) }}" class="time-pill">Edit movie</a>
+                    <a href="{{ url_for('manager.new_showtime', movie_id=movie.id) }}" class="time-pill">+ Schedule showtime</a>
+                </div>
+            </div>
+        </article>
+        {% else %}
+        <p>No movies match your search.</p>
+        {% endfor %}
+    </div>
+
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        {% if page > 1 %}
+        <a href="{{ url_for('manager.movies', q=q, page=page-1) }}" class="time-pill">← Previous</a>
+        {% endif %}
+        <span>Page {{ page }} of {{ total_pages }}</span>
+        {% if page < total_pages %}
+        <a href="{{ url_for('manager.movies', q=q, page=page+1) }}" class="time-pill">Next →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+{% endblock %}

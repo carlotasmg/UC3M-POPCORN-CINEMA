@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Showtime · Popcorn Cinema{% endblock %}
+
+{% block content %}
+    <a href="{{ url_for('manager.showtimes') }}" class="back-link">← back to showtimes</a>
+
+    <div class="form-card form-card-wide">
+        <h1 class="page-title">Schedule showtime.</h1>
+        <p class="ticket-meta" style="margin-bottom: 20px;">
+            Screen overlap detection automatically blocks scheduling conflicts using movie duration + {{ buffer_minutes }} minutes for trailers, ads &amp; cleaning.
+        </p>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="notification">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <!-- Non-JS / scalable search bar fallback -->
+        <form method="get" action="{{ url_for('manager.new_showtime') }}" class="search-form" style="margin-bottom: 16px;">
+            <input type="text" id="movie-search-input" name="movie_q" value="{{ movie_q }}" placeholder="Search movie by title (scalable live search)...">
+            <button type="submit" class="btn">Find</button>
+        </form>
+
+        <div id="movie-search-results" class="search-results">
+            {% for m in suggested_movies %}
+            <button type="button" class="movie-pick-btn {{ 'selected' if selected_movie and selected_movie.id == m.id }}"
+                    data-id="{{ m.id }}" data-title="{{ m.title }}" data-duration="{{ m.duration }}">
+                <strong>{{ m.title }}</strong> ({{ m.duration }} min · {{ m.genre }})
+            </button>
+            {% endfor %}
+        </div>
+
+        <form method="post" action="{{ url_for('manager.new_showtime') }}" class="form" style="margin-top: 20px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="movie_id" id="selected-movie-id" value="{{ selected_movie.id if selected_movie else '' }}" required>
+
+            <div class="selected-movie-box">
+                Selected movie: <strong id="selected-movie-label">{{ selected_movie.title ~ ' (' ~ selected_movie.duration ~ ' min)' if selected_movie else 'None selected — click a movie above' }}</strong>
+            </div>
+
+            <div class="form-row">
+                <label>Screen
+                    <select name="screen_id" required>
+                        {% for s in screens %}
+                        <option value="{{ s.id }}">{{ s.name }} ({{ s.capacity }} seats)</option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                <label>Date &amp; time
+                    <input type="datetime-local" name="show_time" required>
+                </label>
+
+                <label>Base ticket price (€)
+                    <input type="number" name="price" step="0.50" min="1" value="8.00" required>
+                </label>
+            </div>
+
+            <p class="ticket-meta">Day-of-week rule: Wednesday applies -25% (Spectator Day); weekdays and weekends apply their configured TicketPrice rate automatically.</p>
+
+            <button type="submit" class="btn-primary">Create showtime →</button>
+        </form>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const searchInput = document.getElementById('movie-search-input');
+    const resultsBox = document.getElementById('movie-search-results');
+    const hiddenId = document.getElementById('selected-movie-id');
+    const selectedLabel = document.getElementById('selected-movie-label');
+
+    function bindPickButtons() {
+        document.querySelectorAll('.movie-pick-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.movie-pick-btn').forEach(b => b.classList.remove('selected'));
+                this.classList.add('selected');
+                hiddenId.value = this.getAttribute('data-id');
+                selectedLabel.textContent = this.getAttribute('data-title') + ' (' + this.getAttribute('data-duration') + ' min)';
+            });
+        });
+    }
+
+    bindPickButtons();
+
+    let debounceTimer;
+    searchInput.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        const q = this.value.trim();
+        debounceTimer = setTimeout(function() {
+            fetch("{{ url_for('manager.api_movies') }}?q=" + encodeURIComponent(q))
+                .then(r => r.json())
+                .then(items => {
+                    resultsBox.innerHTML = '';
+                    if (items.length === 0) {
+                        resultsBox.innerHTML = '<p class="ticket-meta">No matching movies found.</p>';
+                        return;
+                    }
+                    items.forEach(m => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'movie-pick-btn' + (hiddenId.value == m.id ? ' selected' : '');
+                        btn.setAttribute('data-id', m.id);
+                        btn.setAttribute('data-title', m.title);
+                        btn.setAttribute('data-duration', m.duration);
+                        btn.innerHTML = '<strong>' + m.title + '</strong> (' + m.duration + ' min · ' + m.genre + ')';
+                        resultsBox.appendChild(btn);
+                    });
+                    bindPickButtons();
+                });
+        }, 200);
+    });
+</script>
+{% endblock %}
